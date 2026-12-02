@@ -1,5 +1,9 @@
-# TODO CANDIDAT : déclarez ici les routes de l'app documents
-# (ex: via un DefaultRouter DRF si vous utilisez des ViewSets).
-from django.urls import path
+from rest_framework.routers import DefaultRouter
 
-urlpatterns = []
+from .views import DocumentTemplateViewSet, GeneratedDocumentViewSet
+
+router = DefaultRouter()
+router.register("templates", DocumentTemplateViewSet, basename="document-template")
+router.register("generated", GeneratedDocumentViewSet, basename="generated-document")
+
+urlpatterns = router.urls
