@@ -1,5 +1,14 @@
-* {
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+*,
+::before,
+::after {
   box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e2e4ea;
 }
 
 body {
@@ -11,6 +20,11 @@ body {
 
 a {
   color: inherit;
+}
+
+lucide-icon {
+  display: inline-flex;
+  flex-shrink: 0;
 }
 
 .btn {
@@ -30,6 +44,36 @@ a {
 
 .btn-primary:hover {
   background: #1f2a4d;
+}
+
+.btn-secondary {
+  background: white;
+  color: #2b3a67;
+  border: 1px solid #d7dae0;
+}
+
+.btn-secondary:hover {
+  background: #f5f6fa;
+}
+
+.btn-danger {
+  background: white;
+  color: #c0392b;
+  border: 1px solid #f1c6c1;
+}
+
+.btn-danger:hover {
+  background: #fdf1ef;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-sm {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
 }
 
 .card {
