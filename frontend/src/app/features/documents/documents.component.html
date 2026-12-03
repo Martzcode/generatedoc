@@ -1,0 +1,201 @@
+<div class="mx-auto flex max-w-7xl flex-col gap-6">
+  <app-session-expired-banner></app-session-expired-banner>
+
+  <div class="card">
+    <p class="step">Étape 2/2 - Documents</p>
+    <h2 class="mt-0">Génération de documents</h2>
+    <p class="mb-0 text-brand-muted">
+      Choisissez un modèle : un formulaire est généré automatiquement avec un champ par variable détectée.
+      Remplissez-le puis cliquez sur « Générer » pour obtenir un PDF. Il est ensuite conservé dans l'historique.
+    </p>
+  </div>
+
+  <div class="grid items-start gap-6 xl:grid-cols-5">
+    <section class="card xl:col-span-2">
+      <h3 class="m-0 mb-4 flex items-center gap-2 text-lg font-semibold">
+        <lucide-icon [img]="icons.Wand2" [size]="18"></lucide-icon> Nouveau document
+      </h3>
+
+      @if (templatesError()) {
+        <div class="mb-3 flex items-center justify-between gap-2 rounded-md bg-red-50 px-3 py-2 text-sm text-brand-danger">
+          <span class="flex items-center gap-2">
+            <lucide-icon [img]="icons.CircleAlert" [size]="16"></lucide-icon> {{ templatesError() }}
+          </span>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="loadTemplates()">Réessayer</button>
+        </div>
+      }
+
+      @if (templatesLoading()) {
+        <div class="flex items-center justify-center gap-2 py-10 text-sm text-brand-muted">
+          <span class="inline-flex animate-spin"><lucide-icon [img]="icons.LoaderCircle" [size]="18"></lucide-icon></span>
+          Chargement des modèles…
+        </div>
+      } @else if (!templates().length) {
+        <div class="flex flex-col items-center gap-3 py-10 text-center text-sm text-brand-muted">
+          <span class="inline-flex text-brand-subtle"><lucide-icon [img]="icons.FileText" [size]="28"></lucide-icon></span>
+          Aucun modèle disponible pour votre organisation.
+          <a class="btn btn-primary btn-sm no-underline" routerLink="/templates">Créer un modèle</a>
+        </div>
+      } @else {
+        <label class="mb-1 block text-sm font-medium" for="doc-template">Modèle</label>
+        <select id="doc-template" [formControl]="templateControl">
+          <option [ngValue]="null" disabled>Sélectionnez un modèle…</option>
+          @for (template of templates(); track template.id) {
+            <option [ngValue]="template.id">
+              {{ template.name }}{{ template.category ? ' - ' + template.category : '' }}
+            </option>
+          }
+        </select>
+
+        @if (selected(); as template) {
+          <form [formGroup]="valuesForm()" (ngSubmit)="generate()">
+            @for (name of template.variables; track name) {
+              <label class="mb-1 block text-sm font-medium" [for]="'var-' + name">
+                {{ variableLabel(name) }} <code class="text-xs text-brand-subtle">{{ name }}</code>
+              </label>
+              @if (isDateVariable(name)) {
+                <input type="date" [id]="'var-' + name" [formControlName]="name" />
+              } @else if (isAmountVariable(name)) {
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="0,00"
+                  class="text-right tabular-nums"
+                  [id]="'var-' + name"
+                  [formControlName]="name"
+                  (blur)="normalizeAmount(name)"
+                />
+              } @else {
+                <input type="text" [id]="'var-' + name" [formControlName]="name" />
+              }
+              @if (fieldError(name); as message) {
+                <p class="error">{{ message }}</p>
+              }
+            } @empty {
+              <p class="text-sm text-brand-muted">Ce modèle ne contient aucune variable : le document sera généré tel quel.</p>
+            }
+
+            <details class="mb-4 rounded-md bg-brand-bg p-3 text-sm">
+              <summary class="cursor-pointer font-medium text-brand">Aperçu du texte</summary>
+              <p class="m-0 mt-2 whitespace-pre-wrap leading-relaxed">{{ preview() }}</p>
+            </details>
+
+            @if (generateError()) {
+              <p class="mb-3 flex items-center gap-2 text-sm text-brand-danger">
+                <lucide-icon [img]="icons.CircleAlert" [size]="16"></lucide-icon> {{ generateError() }}
+              </p>
+            }
+
+            <button class="btn btn-primary inline-flex items-center gap-2" type="submit" [disabled]="generating()">
+              @if (generating()) {
+                <span class="inline-flex animate-spin"><lucide-icon [img]="icons.LoaderCircle" [size]="16"></lucide-icon></span>
+                Génération…
+              } @else {
+                <lucide-icon [img]="icons.Wand2" [size]="16"></lucide-icon> Générer le PDF
+              }
+            </button>
+          </form>
+
+          @if (lastGenerated(); as document) {
+            <div class="mt-4 flex items-center justify-between gap-2 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 ring-1 ring-emerald-200">
+              <span class="flex items-center gap-2">
+                <lucide-icon [img]="icons.CircleCheck" [size]="16"></lucide-icon> Document généré.
+              </span>
+              <button type="button" class="btn btn-secondary btn-sm inline-flex items-center gap-1" (click)="download(document)">
+                <lucide-icon [img]="icons.Download" [size]="14"></lucide-icon> Télécharger
+              </button>
+            </div>
+          }
+        }
+      }
+    </section>
+
+    <section class="card xl:col-span-3">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="m-0 flex items-center gap-2 text-lg font-semibold">
+          <lucide-icon [img]="icons.History" [size]="18"></lucide-icon> Historique
+          <span class="text-sm font-normal text-brand-muted">({{ historyTotal() }})</span>
+        </h3>
+        <div class="flex items-center gap-2">
+          <select class="mb-0 w-56 py-1.5 text-sm" [formControl]="historyFilter" aria-label="Filtrer par modèle">
+            <option [ngValue]="null">Tous les modèles</option>
+            @for (template of templates(); track template.id) {
+              <option [ngValue]="template.id">{{ template.name }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm px-2" title="Actualiser" aria-label="Actualiser" (click)="goToHistoryPage(historyPage())">
+            <lucide-icon [img]="icons.RotateCw" [size]="14"></lucide-icon>
+          </button>
+        </div>
+      </div>
+
+      @if (historyError() || downloadError()) {
+        <p class="mb-3 flex items-center gap-2 text-sm text-brand-danger">
+          <lucide-icon [img]="icons.CircleAlert" [size]="16"></lucide-icon> {{ historyError() || downloadError() }}
+        </p>
+      }
+
+      @if (historyLoading()) {
+        <div class="flex items-center justify-center gap-2 py-10 text-sm text-brand-muted">
+          <span class="inline-flex animate-spin"><lucide-icon [img]="icons.LoaderCircle" [size]="18"></lucide-icon></span>
+          Chargement de l'historique…
+        </div>
+      } @else if (!history().length) {
+        <div class="flex flex-col items-center gap-2 py-10 text-center text-sm text-brand-muted">
+          <span class="inline-flex text-brand-subtle"><lucide-icon [img]="icons.Inbox" [size]="28"></lucide-icon></span>
+          Aucun document généré pour le moment.
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b text-xs uppercase tracking-wide text-brand-muted">
+                <th class="py-2 pr-3 font-semibold">Date</th>
+                <th class="py-2 pr-3 font-semibold">Modèle</th>
+                <th class="py-2 pr-3 font-semibold">Auteur</th>
+                <th class="py-2 text-right font-semibold">PDF</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (document of history(); track document.id) {
+                <tr class="border-b last:border-b-0" [class.bg-emerald-50]="document.id === lastGenerated()?.id">
+                  <td class="whitespace-nowrap py-2.5 pr-3">{{ document.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="py-2.5 pr-3">
+                    <p class="m-0 font-medium">{{ document.template_name }}</p>
+                    <p class="m-0 max-w-xs truncate text-xs text-brand-muted" [title]="valuesSummary(document)">
+                      {{ valuesSummary(document) }}
+                    </p>
+                  </td>
+                  <td class="py-2.5 pr-3">{{ document.generated_by_name ?? '-' }}</td>
+                  <td class="py-2.5 text-right">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm inline-flex items-center gap-1"
+                      [disabled]="downloadingId() === document.id"
+                      (click)="download(document)"
+                    >
+                      @if (downloadingId() === document.id) {
+                        <span class="inline-flex animate-spin"><lucide-icon [img]="icons.LoaderCircle" [size]="14"></lucide-icon></span>
+                      } @else {
+                        <lucide-icon [img]="icons.Download" [size]="14"></lucide-icon>
+                      }
+                      Télécharger
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (historyPage() > 1 || historyHasNext()) {
+          <div class="mt-4 flex items-center justify-between text-sm text-brand-muted">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="historyPage() === 1" (click)="goToHistoryPage(historyPage() - 1)">Précédent</button>
+            <span>Page {{ historyPage() }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="!historyHasNext()" (click)="goToHistoryPage(historyPage() + 1)">Suivant</button>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>
