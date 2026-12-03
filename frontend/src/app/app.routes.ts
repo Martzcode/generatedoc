@@ -20,15 +20,11 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'templates', pathMatch: 'full' },
       {
-        // TODO CANDIDAT: implémenter ce composant (liste + création de
-        // templates de documents).
         path: 'templates',
         loadComponent: () =>
           import('./features/templates/templates.component').then((m) => m.TemplatesComponent),
       },
       {
-        // TODO CANDIDAT: implémenter ce composant (formulaire dynamique
-        // de génération + historique des documents générés).
         path: 'documents',
         loadComponent: () =>
           import('./features/documents/documents.component').then((m) => m.DocumentsComponent),
